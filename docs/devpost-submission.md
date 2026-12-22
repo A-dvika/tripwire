@@ -107,13 +107,29 @@ The most valuable context in Jira is often the history its data model throws awa
 
 ---
 
-## Explanation of the tech requirement (Forge / Rovo / MCP)
+## App ID
+ari:cloud:ecosystem::app/7f828f54-cc0b-40a9-a413-3976f692cb7a
 
-Tripwire is built entirely on Atlassian Forge and runs on Atlassian infrastructure, with no external servers or egress.
-- The `jira:projectPage` module is a UI Kit app.
-- The `rovo:agent` module uses 4 Forge `action` modules.
-- The `rovo:mcp` module exposes those actions as MCP tools.
-- Data is read through `@forge/api` `requestJira` as the user, and stored in Forge KVS.
+## Explanation of the tech requirement
+
+Tripwire is built entirely on **Atlassian Forge** and runs on Atlassian infrastructure, with no external servers or egress. It uses these Atlassian products and capabilities:
+
+- **Forge (platform).** Hosts the whole app on the Node.js 22 runtime.
+  - Modules: `jira:projectPage`, `rovo:agent`, 4 `action` modules, `rovo:mcp` and Forge functions/resolvers.
+  - **Forge KVS** stores forecast records and imported history.
+  - Scopes are only `read:jira-work` and `storage:app`.
+- **Jira (product).** Tripwire adds a **Tripwire** page to every Jira project, built with UI Kit (`@forge/react`). It has 4 tabs: Plan health, Check a date, Track record and Your data.
+  - It reads epics through the Jira REST API (`/rest/api/3/search/jql` with `expand=changelog`), called **as the signed-in user** with `@forge/api` `requestJira`, so users see only the epics they're allowed to see.
+  - From the changelog it rebuilds each epic's plan history (every due date it ever had). It forecasts dates the team can keep from the team's own finished epics, and grades its forecasts when the epics finish.
+  - The page is scoped to the current project through the Forge extension context.
+- **Rovo (platform capability).** A `rovo:agent` named **Tripwire** is backed by 4 Forge `action` modules:
+  - `forecast-plan`
+  - `find-similar-work`
+  - `forecast-accuracy`
+  - `promises-at-risk`
+
+  In Rovo chat, users ask things like "Which open epics in PAY need a new date?" The agent answers only with numbers returned by the actions, never invented ones, shows each plan's history, and suggests a constructive next step.
+- **Rovo MCP (platform capability).** The `rovo:mcp` module exposes the same 4 actions as MCP tools, so any MCP-compatible agent can use Tripwire's forecasts. The page, the Rovo agent and MCP all call one shared action layer, so they always give the same answer.
 
 ## Notes for judges / testing instructions
 
