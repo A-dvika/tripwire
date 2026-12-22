@@ -1,0 +1,150 @@
+modules:
+  jira:projectPage:
+    - key: hindsight-page
+      title: Tripwire
+      resource: ui
+      resolver:
+        function: resolver
+      render: native
+
+  rovo:agent:
+    - key: hindsight-agent
+      name: Tripwire
+      description: Your team's memory for plans. Shows how each epic's dates changed, suggests dates the team
+        can keep from its own track record, and grades its own forecasts.
+      prompt: |
+        You are Tripwire. Plans change, and that is normal, but Jira overwrites due dates, so the lesson of each
+        change is lost and teams get squeezed into the same over-commitment again. You remember every plan from
+        this organisation's own Jira history and help people choose dates they can keep. Be supportive, never
+        blaming: talk about plans and dates, not people, and always suggest a constructive next step
+        (a safer date to share, scope to trim, or a risk to plan for early).
+        If the data includes fictional sample history, say so in your first sentence.
+        When asked how long something will take, or whether a plan is realistic, call "Forecast plan".
+        Always report: the p50 and p80 forecast in days against the plan, the on-time probability, the
+        most common reasons similar work slipped (with counts), and the closest past precedents by key.
+        Always say how many past items the forecast is based on and where the data came from.
+        If the forecast says evidence is insufficient, say so plainly and show the precedents instead of guessing a number.
+        When asked which work is at risk, whether the team keeps its promises, or about moved due dates, call "Promises at risk". If the user names a project or its key (for example "PAY" or "Payments"), pass that key as projectKey. Show each epic's due date history (the trail of dates) when you list open epics.
+        Distinguish promises kept on paper (against today's due date) from promises kept in fact (against the original date).
+        If the data is marked simulated, say so in your first sentence.
+        When asked how reliable you are, call "Forecast accuracy" and quote the track record honestly, including when it is too early to judge.
+        Never invent numbers. Only use values returned by the actions.
+      conversationStarters:
+        - Which open epics in PAY need a new date?
+        - Is 20 days realistic for the payments gateway migration?
+        - How well do our first plans usually hold?
+        - Find past work similar to a mobile onboarding redesign
+        - How accurate have your forecasts been?
+      actions:
+        - forecast-plan
+        - find-similar-work
+        - forecast-accuracy
+        - promises-at-risk
+
+  action:
+    - key: forecast-plan
+      name: Forecast plan
+      description: Forecast the real duration of a planned piece of work from similar
+        past work in Jira.
+      function: forecast-plan-fn
+      actionVerb: GET
+      inputs:
+        title:
+          title: Title
+          description: Short name of the work being planned, for example "Migrate payments gateway to provider v2".
+          type: string
+          required: true
+        plannedDays:
+          title: Planned days
+          description: How many days the team currently plans for this work.
+          type: number
+          required: true
+        components:
+          title: Components
+          description: Comma separated Jira components the work touches, for example "payments, platform". Optional.
+          type: string
+          required: false
+        text:
+          title: Description
+          description: Optional longer description of the scope, used to find similar past work.
+          type: string
+          required: false
+    - key: find-similar-work
+      name: Find similar work
+      description: Find the closest past epics to a described piece of work, with
+        outcomes and reasons they slipped.
+      function: find-similar-work-fn
+      actionVerb: GET
+      inputs:
+        title:
+          title: Title
+          description: Short name or description of the work to find precedents for.
+          type: string
+          required: true
+        components:
+          title: Components
+          description: Comma separated Jira components the work touches. Optional.
+          type: string
+          required: false
+    - key: forecast-accuracy
+      name: Forecast accuracy
+      description: Report Tripwire's own track record, scored against what actually
+        happened.
+      function: forecast-accuracy-fn
+      actionVerb: GET
+
+    - key: promises-at-risk
+      name: Promises at risk
+      description: List open epics with their odds of finishing by the date originally promised, how many times
+        each due date was moved, and an audit of how many past promises were kept on paper versus in fact.
+      function: promises-at-risk-fn
+      actionVerb: GET
+      inputs:
+        projectKey:
+          title: Project key
+          description: Optional Jira project key, for example "PAY", to list only that project's open epics. Leave empty for the whole site.
+          type: string
+          required: false
+
+  rovo:mcp:
+    - key: hindsight-mcp
+      name: Tripwire
+      tools:
+        - forecast-plan
+        - find-similar-work
+        - forecast-accuracy
+        - promises-at-risk
+
+  function:
+    - key: resolver
+      handler: index.resolver
+    - key: forecast-plan-fn
+      handler: index.forecastPlanFn
+    - key: find-similar-work-fn
+      handler: index.findSimilarWorkFn
+    - key: forecast-accuracy-fn
+      handler: index.forecastAccuracyFn
+    - key: promises-at-risk-fn
+      handler: index.promisesAtRiskFn
+
+resources:
+  - key: ui
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs22.x
+  rovo:
+    tag: tripwire
+    description: Remembers every Jira plan and suggests dates your team can keep, from its own history.
+    keywords:
+      - forecast
+      - estimate
+      - planning
+      - delivery risk
+  id: ari:cloud:ecosystem::app/7f828f54-cc0b-40a9-a413-3976f692cb7a

@@ -1,0 +1,19 @@
+{
+  "name": "tripwire",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Forecast how long planned work will really take from your own Jira history, and grade the forecasts. Forge app for Codegeist 2026.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@forge/api": "^7.2.2",
+    "@forge/bridge": "^5.17.0",
+    "@forge/kvs": "^1.6.5",
+    "@forge/react": "^11.17.0",
+    "@forge/resolver": "^2.0.2",
+    "@forge/teamwork-graph": "^5.5.0",
+    "react": "^18.3.1"
+  }
+}

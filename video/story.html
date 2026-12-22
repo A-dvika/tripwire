@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tripwire — story</title>
+<style>
+  :root {
+    --bg: #0d1424; --ink: #eef2fa; --dim: #93a0b8; --blue: #4c8dff; --green: #2fbf71;
+    --red: #ff5a5f; --amber: #ffb547; --card: #17213a; --line: #26324f;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  #stage { position: absolute; width: 1920px; height: 1080px; left: 50%; top: 50%; transform-origin: 0 0; background: radial-gradient(1200px 700px at 30% 20%, #16223d, var(--bg)); overflow: hidden; }
+  .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+  .scene.on { opacity: 1; visibility: visible; }
+  .cap { position: absolute; left: 0; right: 0; bottom: 70px; text-align: center; font-size: 40px; color: var(--dim); }
+  .big { font-size: 84px; font-weight: 700; letter-spacing: -1px; }
+  .mid { font-size: 52px; font-weight: 600; }
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; text-align: center; }
+
+  /* animations: only run inside the active scene; delay via --d */
+  .scene.on .pop   { animation: pop .55s cubic-bezier(.2,1.4,.4,1) var(--d,0s) both; }
+  .scene.on .rise  { animation: rise .7s ease-out var(--d,0s) both; }
+  .scene.on .fade  { animation: fade .6s ease-out var(--d,0s) both; }
+  .scene.on .out   { animation: fadeout .5s ease-in var(--d,0s) both; }
+  .scene.on .strike::after { animation: strike .4s ease-out var(--d,0s) both; }
+  .scene.on .shake { animation: pop .4s ease-out var(--d,0s) both, shake .5s ease-in-out calc(var(--d,0s) + .4s) 2; }
+  .scene.on .stamp { animation: stamp .45s cubic-bezier(.3,1.6,.5,1) var(--d,0s) both; }
+  .scene.on .grow  { animation: grow 1.1s cubic-bezier(.2,.8,.2,1) var(--d,0s) both; }
+  .scene.on .spin  { animation: fade .4s var(--d,0s) both, spin 2.4s linear var(--d,0s) infinite; }
+  @keyframes pop { from { opacity: 0; transform: scale(.6) translateY(20px); } to { opacity: 1; transform: none; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes shake { 0%,100% { transform: none; } 25% { transform: translateX(-8px) rotate(-2deg); } 75% { transform: translateX(8px) rotate(2deg); } }
+  @keyframes stamp { from { opacity: 0; transform: scale(2.4) rotate(-14deg); } to { opacity: 1; transform: rotate(-14deg); } }
+  @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* people */
+  .person { position: absolute; width: 220px; text-align: center; }
+  .person svg { width: 170px; height: 210px; }
+  .person .name { font-size: 30px; font-weight: 600; }
+  .person .role { font-size: 24px; color: var(--dim); }
+  .bubble { position: absolute; background: #fff; color: #142036; font-size: 34px; font-weight: 600; padding: 22px 30px; border-radius: 26px; max-width: 620px; line-height: 1.25; box-shadow: 0 10px 30px #0008; }
+  .bubble::after { content: ""; position: absolute; bottom: -22px; left: 60px; border: 12px solid transparent; border-top: 14px solid #fff; }
+
+  /* jira-ish ticket */
+  .ticket { position: absolute; width: 640px; background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 30px 36px; box-shadow: 0 20px 50px #0009; }
+  .ticket .key { color: var(--blue); font-weight: 700; font-size: 28px; }
+  .ticket .title { font-size: 38px; font-weight: 600; margin: 8px 0 24px; }
+  .ticket .row { display: flex; justify-content: space-between; align-items: center; font-size: 30px; color: var(--dim); margin-top: 14px; height: 48px; }
+  .due { position: relative; display: inline-block; width: 260px; height: 46px; text-align: right; }
+  .due span { position: absolute; right: 0; color: var(--ink); font-weight: 700; }
+  .strike { position: relative; }
+  .strike::after { content: ""; position: absolute; left: -4px; right: -4px; top: 52%; height: 4px; background: var(--red); transform: scaleX(0); transform-origin: left; }
+  .pill { display: inline-block; padding: 6px 18px; border-radius: 99px; font-size: 26px; font-weight: 700; }
+  .stampbox { position: absolute; border: 8px solid var(--green); color: var(--green); font-size: 72px; font-weight: 800; padding: 6px 30px; border-radius: 14px; letter-spacing: 2px; background: #0d1424cc; }
+
+  .alert { position: absolute; width: 520px; background: var(--card); border-left: 10px solid var(--red); border-radius: 14px; padding: 24px 28px; box-shadow: 0 16px 40px #0009; }
+  .alert b { display: block; font-size: 32px; margin-bottom: 6px; }
+  .alert span { font-size: 26px; color: var(--dim); }
+
+  .bars { display: flex; gap: 160px; align-items: flex-end; height: 460px; }
+  .bar { width: 230px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .bar .fill { width: 100%; border-radius: 16px 16px 0 0; transform-origin: bottom; display: flex; align-items: flex-start; justify-content: center; padding-top: 18px; font-size: 64px; font-weight: 800; }
+  .bar .lbl { margin-top: 18px; font-size: 32px; color: var(--dim); width: 360px; }
+
+  .logo { display: flex; align-items: center; gap: 30px; }
+  .logo .mark { width: 140px; height: 140px; border-radius: 34px; background: linear-gradient(135deg, var(--blue), #8b5cff); display: grid; place-items: center; font-size: 84px; font-weight: 800; }
+  .pillars { display: flex; gap: 40px; }
+  .pillar { width: 470px; background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 34px; text-align: left; }
+  .pillar .n { width: 56px; height: 56px; border-radius: 50%; background: var(--blue); display: grid; place-items: center; font-size: 30px; font-weight: 800; margin-bottom: 18px; }
+  .pillar h3 { font-size: 36px; margin-bottom: 12px; }
+  .pillar p { font-size: 27px; color: var(--dim); line-height: 1.35; }
+  .chips { display: flex; gap: 18px; }
+  .chip { border: 2px solid var(--line); border-radius: 99px; padding: 12px 28px; font-size: 28px; color: var(--dim); }
+  .note { position: absolute; right: 40px; bottom: 30px; font-size: 22px; color: #6b7894; }
+  .card { position: absolute; width: 470px; background: var(--card); border: 2px solid var(--blue); border-radius: 20px; padding: 26px 30px; box-shadow: 0 20px 60px #4c8dff33; }
+  .cardhead { display: flex; align-items: center; gap: 14px; font-size: 26px; color: var(--dim); margin-bottom: 18px; }
+  .mini { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg, var(--blue), #8b5cff); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 24px; }
+  .opt { display: flex; justify-content: space-between; font-size: 36px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .hintline { font-size: 23px; color: var(--dim); margin-top: 16px; line-height: 1.35; }
+  .wins { display: flex; flex-direction: column; gap: 22px; align-items: flex-start; }
+  .win { font-size: 48px; font-weight: 600; display: flex; align-items: center; gap: 26px; }
+  .tick { width: 64px; height: 64px; border-radius: 50%; background: var(--green); color: #0d1424; display: grid; place-items: center; font-size: 40px; font-weight: 900; }
+  #hint { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); background: #000c; color: #fff; padding: 30px 40px; border-radius: 16px; font: 22px "Segoe UI", sans-serif; text-align: center; z-index: 9; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1. The hopeful plan -->
+  <section class="scene" data-dur="9">
+    <div class="center" style="justify-content:flex-start;padding-top:70px"><div class="mid fade" style="color:var(--dim)">Monday, 9:04 AM. Planning meeting.</div></div>
+    <div class="person pop" data-person="#ff8a65" data-name="Priya" data-role="Product manager" style="left:260px;top:420px;--d:.5s"></div>
+    <div class="person pop" data-person="#7cc4ff" data-name="Sam" data-role="Engineering lead" style="left:560px;top:420px;--d:.8s"></div>
+    <div class="person pop" data-person="#c39bff" data-name="Dana" data-role="VP, Sales" style="left:1460px;top:420px;--d:1.1s"></div>
+    <div class="bubble pop" style="left:1120px;top:200px;--d:1.6s">“The client wants it by Dec 30. Can we do 20 days?”</div>
+    <div class="bubble pop" style="left:380px;top:230px;--d:4.0s;max-width:560px">“…Sure. We’ll make it work.”</div>
+    <div class="ticket rise" style="left:640px;top:760px;width:640px;--d:5.2s;padding:20px 30px">
+      <div class="key">PAY-142 · Epic</div>
+      <div class="row" style="margin-top:4px"><span>Due date</span><span style="color:var(--ink);font-weight:700">Dec 30</span></div>
+    </div>
+    <div class="cap fade" style="--d:6.4s;bottom:60px">Nobody is lying. Everyone is hopeful.</div>
+  </section>
+
+  <!-- 2. Real work changes the plan (normal) -->
+  <section class="scene" data-dur="11">
+    <div class="center" style="justify-content:flex-start;padding-top:80px"><div class="mid fade">Then real work happens.</div></div>
+    <div class="ticket pop" style="left:200px;top:280px">
+      <div class="key">PAY-142 · Epic</div>
+      <div class="title">Migrate payments gateway</div>
+      <div class="row"><span>Status</span><span class="pill" style="background:#2b4a8b;color:#cfe0ff">In progress</span></div>
+      <div class="row"><span>Due date</span>
+        <span class="due">
+          <span class="out" style="--d:3.0s"><span class="strike" style="--d:2.4s">Dec 30</span></span>
+          <span class="pop" style="--d:3.0s"><span class="out" style="--d:6.8s;display:inline-block"><span class="strike" style="--d:6.2s">Jan 15</span></span></span>
+          <span class="pop" style="--d:6.8s;color:var(--amber)">Feb 10</span>
+        </span>
+      </div>
+      <div class="row"><span>Times moved</span>
+        <span class="due"><span class="out" style="--d:6.8s"><span class="pop" style="--d:3.0s;display:inline-block">1×</span></span><span class="pop" style="--d:6.8s;color:var(--amber)">2×</span></span>
+      </div>
+    </div>
+    <div class="alert pop" style="left:1060px;top:280px;border-color:var(--amber);--d:1.6s"><b>Needs the auth team</b><span>Dependency found · week 2</span></div>
+    <div class="alert pop" style="left:1060px;top:450px;border-color:var(--amber);--d:5.0s"><b>Vendor sandbox outage</b><span>Outside the team’s control · week 5</span></div>
+    <div class="alert pop" style="left:1060px;top:620px;border-color:var(--amber);--d:8.0s"><b>Refunds added to scope</b><span>Good call, more work · week 7</span></div>
+    <div class="cap fade" style="--d:8.8s;bottom:110px;color:var(--ink)">Plans change. <span style="color:var(--dim)">That’s normal.</span></div>
+  </section>
+
+  <!-- 3. The cost lands on the team -->
+  <section class="scene" data-dur="9">
+    <div class="center" style="justify-content:flex-start;padding-top:80px"><div class="mid fade">But the first date already left the room.</div></div>
+    <div class="person pop" data-person="#7cc4ff" data-name="Sam" data-role="Engineering lead" data-mood="tired" style="left:280px;top:380px;--d:.5s"></div>
+    <div class="person pop" data-person="#ffd166" data-name="Lee" data-role="Engineer" data-mood="tired" style="left:560px;top:380px;--d:.8s"></div>
+    <div class="alert pop" style="left:1060px;top:250px;--d:1.4s"><b>🌙 11:48 PM. Still deploying.</b><span>Sam · week 6</span></div>
+    <div class="alert pop" style="left:1060px;top:420px;--d:2.6s"><b>Third weekend in a row</b><span>Lee · week 7</span></div>
+    <div class="alert pop" style="left:1060px;top:590px;--d:3.8s"><b>✉ “Is Dec 30 still real?”</b><span>Client, to Dana</span></div>
+    <div class="cap fade" style="--d:5.4s;bottom:110px;color:var(--ink)">Everyone worked hard. <span style="color:var(--amber)">The plan was the problem.</span></div>
+  </section>
+
+  <!-- 4. Jira erases the lesson -->
+  <section class="scene" data-dur="9">
+    <div class="ticket fade" style="left:640px;top:250px">
+      <div class="key">PAY-142 · Epic</div>
+      <div class="title">Migrate payments gateway</div>
+      <div class="row"><span>Status</span><span class="pill" style="background:#1d5e3c;color:#bff2d6">Done</span></div>
+      <div class="row"><span>Due date</span><span style="color:var(--ink);font-weight:700">Feb 10</span></div>
+      <div class="row"><span>Resolved</span><span style="color:var(--ink);font-weight:700">Feb 8</span></div>
+    </div>
+    <div class="stampbox stamp" style="left:1100px;top:200px;--d:1.0s">ON TIME ✓</div>
+    <div class="center fade" style="--d:3.2s;background:#0d1424fa;gap:28px">
+      <div class="big">And the lesson is erased.</div>
+      <div class="mid" style="color:var(--amber);font-size:44px">Jira kept Feb 10. It forgot Dec 30, and why it moved.</div>
+      <div class="mid fade" style="--d:5.2s;color:var(--dim);font-size:40px">Next quarter: “Let’s say 20 days.” The same squeeze, again.</div>
+    </div>
+  </section>
+
+  <!-- 5. The blind spot, as a number -->
+  <section class="scene" data-dur="9">
+    <div class="center" style="gap:56px">
+      <div class="mid fade">Your team’s real pace is invisible.</div>
+      <div class="bars">
+        <div class="bar"><div class="fill grow" style="height:80%;background:var(--green);--d:.8s">80%</div><div class="lbl fade" style="--d:1.3s">look on time<br>(today’s due date)</div></div>
+        <div class="bar"><div class="fill grow" style="height:30%;background:var(--amber);color:#142036;--d:2.3s">30%</div><div class="lbl fade" style="--d:2.8s">held their <b>first</b> plan<br>(the date first promised)</div></div>
+      </div>
+      <div class="mid fade" style="--d:4.4s;font-size:44px">Teams aren’t slow. <span style="color:var(--dim)">Their plans are flying blind.</span></div>
+    </div>
+    <div class="note">Illustrative numbers</div>
+  </section>
+
+  <!-- 6. Tripwire -->
+  <section class="scene" data-dur="12">
+    <div class="center" style="gap:44px">
+      <div class="logo pop"><div class="mark">T</div><div class="big" style="font-size:110px">Tripwire</div></div>
+      <div class="mid fade" style="--d:.8s;font-size:46px">Your team’s memory for promises.</div>
+      <div class="pillars">
+        <div class="pillar rise" style="--d:2.0s"><div class="n">1</div><h3>Remembers every plan</h3><p>Recovers each epic’s first date and every change from Jira history. Learning, not blame.</p></div>
+        <div class="pillar rise" style="--d:3.4s"><div class="n">2</div><h3>Suggests a safe date</h3><p>Odds for any date, from your own similar past work, with the evidence.</p></div>
+        <div class="pillar rise" style="--d:4.8s"><div class="n">3</div><h3>Earns your trust</h3><p>Grades its own forecasts when work finishes, and shows its track record.</p></div>
+      </div>
+      <div class="chips fade" style="--d:6.8s"><div class="chip">Built on Forge</div><div class="chip">Jira project page</div><div class="chip">Rovo agent</div><div class="chip">Rovo MCP tools</div></div>
+    </div>
+  </section>
+
+  <!-- 7. Replay: the same meeting, with Tripwire -->
+  <section class="scene" data-dur="14">
+    <div class="center" style="justify-content:flex-start;padding-top:70px"><div class="mid fade" style="color:var(--green)">Same meeting. With Tripwire.</div></div>
+    <div class="person pop" data-person="#ff8a65" data-name="Priya" data-role="Product manager" style="left:180px;top:470px;--d:.4s"></div>
+    <div class="person pop" data-person="#7cc4ff" data-name="Sam" data-role="Engineering lead" style="left:430px;top:470px;--d:.6s"></div>
+    <div class="person pop" data-person="#c39bff" data-name="Dana" data-role="VP, Sales" style="left:1520px;top:470px;--d:.8s"></div>
+    <div class="out" style="--d:5.4s"><div class="bubble pop" style="left:1220px;top:230px;--d:1.0s">“Can we do 20 days?”</div></div>
+    <div class="card rise" style="left:700px;top:200px;--d:2.2s">
+      <div class="cardhead"><span class="mini">T</span> Tripwire · Check a date</div>
+      <div class="opt"><span>20 days</span><b style="color:var(--red)">14% likely</b></div>
+      <div class="opt"><span>34 days</span><b style="color:var(--green)">80% likely</b></div>
+      <div class="hintline">Usual risk on similar work: auth-team dependency</div>
+    </div>
+    <div class="bubble pop" style="left:110px;top:250px;--d:5.6s;max-width:520px">“Then let’s book the auth team now.”</div>
+    <div class="bubble pop" style="left:1220px;top:230px;--d:7.4s;max-width:600px">“I’ll tell the client Jan 13. With confidence.”</div>
+    <div class="cap fade" style="--d:9.6s;bottom:60px;color:var(--ink)">Same team. Same work. <span style="color:var(--green)">A plan built on its own history.</span></div>
+  </section>
+
+  <!-- 8. The impact -->
+  <section class="scene" data-dur="10">
+    <div class="center" style="gap:40px">
+      <div class="mid fade" style="color:var(--dim)">A month later.</div>
+      <div class="wins">
+        <div class="win rise" style="--d:.8s"><span class="tick">✓</span>Shipped Jan 10, three days early</div>
+        <div class="win rise" style="--d:1.8s"><span class="tick">✓</span>No weekend crunch</div>
+        <div class="win rise" style="--d:2.8s"><span class="tick">✓</span>Client renewed the $240k account</div>
+        <div class="win rise" style="--d:3.8s"><span class="tick">✓</span>Sales trusts the roadmap again</div>
+      </div>
+      <div class="mid fade" style="--d:5.4s;font-size:50px">Fewer surprises. Calmer teams. <span style="color:var(--green)">Dates people believe.</span></div>
+    </div>
+    <div class="note">Illustrative story</div>
+  </section>
+
+  <!-- 9. Transition to demo -->
+  <section class="scene" data-dur="4">
+    <div class="center"><div class="big fade">Let’s see it in Jira.</div><div class="mid fade" style="--d:.8s;color:var(--dim)">Live demo · real app</div></div>
+  </section>
+
+  <!-- OUTRO (play with O) -->
+  <section class="scene outro" data-dur="14">
+    <div class="center" style="gap:40px">
+      <div class="logo pop"><div class="mark">T</div><div class="big" style="font-size:100px">Tripwire</div></div>
+      <div class="mid fade" style="--d:.8s;font-size:46px">Plan with your history, not your hopes.</div>
+      <div class="pillars" style="gap:30px">
+        <div class="pillar rise" style="--d:2s;width:400px"><h3>For teams</h3><p>Commit to a date you can keep, with evidence behind it.</p></div>
+        <div class="pillar rise" style="--d:3s;width:400px"><h3>For leaders</h3><p>See which plans need help early, while there’s still time to act.</p></div>
+        <div class="pillar rise" style="--d:4s;width:400px"><h3>For agents</h3><p>Ask Rovo, or any MCP client: “What date can we safely promise?”</p></div>
+      </div>
+      <div class="chips fade" style="--d:6s"><div class="chip">Apps for Software Teams</div><div class="chip">Best Agents</div><div class="chip">Best app with MCP</div></div>
+    </div>
+  </section>
+</div>
+<div id="hint">Press <b>Space</b> to play the intro · <b>O</b> for the outro · <b>F</b> for fullscreen<br>Start your screen recorder first.</div>
+
+<script>
+const personSvg = (c, mood) => `<svg viewBox="0 0 170 210"><circle cx="85" cy="58" r="44" fill="${c}"/><circle cx="70" cy="54" r="5" fill="#142036"/><circle cx="100" cy="54" r="5" fill="#142036"/>${mood==="tired"?'<path d="M62 44 L77 39 M93 39 L108 44" stroke="#142036" stroke-width="4" stroke-linecap="round"/>':""}<path d="${mood==="tired"?"M70 82 q15 -6 30 0":"M68 76 q17 12 34 0"}" stroke="#142036" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="25" y="112" width="120" height="98" rx="50" fill="${c}" opacity=".85"/></svg>`;
+document.querySelectorAll('[data-person]').forEach((el) => {
+  el.innerHTML = personSvg(el.dataset.person, el.dataset.mood) + `<div class="name">${el.dataset.name}</div><div class="role">${el.dataset.role}</div>`;
+});
+
+const stage = document.getElementById('stage');
+const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s}) translate(-50%,-50%)`; };
+addEventListener('resize', fit); fit();
+
+const all = [...document.querySelectorAll('.scene')];
+const tracks = { intro: all.filter((s) => !s.classList.contains('outro')), outro: all.filter((s) => s.classList.contains('outro')) };
+let track = tracks.intro, current = null;
+
+/** Show the scene at time t (seconds) and set every animation in it to that moment. Deterministic, so it can be rendered frame by frame. */
+function seek(t) {
+  let start = 0, scene = track[track.length - 1], local = 0;
+  for (const s of track) { const d = +s.dataset.dur; if (t < start + d) { scene = s; local = t - start; break; } start += d; local = t - start + d; }
+  if (scene !== current) { all.forEach((s) => s.classList.remove('on')); scene.classList.add('on'); current = scene; }
+  for (const a of scene.getAnimations({ subtree: true })) { a.pause(); a.currentTime = local * 1000; }
+}
+const total = () => track.reduce((n, s) => n + +s.dataset.dur, 0);
+window.__render = { setTrack: (n) => { track = tracks[n]; current = null; }, seek, total };
+
+let t0 = null;
+function loop(now) { if (t0 === null) t0 = now; const t = (now - t0) / 1000; seek(Math.min(t, total() - 0.001)); if (t < total()) requestAnimationFrame(loop); }
+function play(name) { document.getElementById('hint').style.display = 'none'; track = tracks[name]; current = null; t0 = null; requestAnimationFrame(loop); }
+addEventListener('keydown', (e) => {
+  if (e.code === 'Space') play('intro');
+  if (e.key === 'o' || e.key === 'O') play('outro');
+  if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.();
+});
+if (location.hash === '#render') document.getElementById('hint').style.display = 'none';
+</script>
+</body>
+</html>

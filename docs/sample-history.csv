@@ -1,0 +1,31 @@
+key,title,components,type,planned_days,final_planned_days,actual_days,due_moves,status,miss_reasons
+ACME-101,Migrate payments gateway to new provider,payments,epic,30,58,55,2,Done,auth-team dependency;vendor sandbox delays
+ACME-102,Upgrade payments settlement pipeline,payments,epic,21,40,38,2,Done,scope creep
+ACME-103,"Rework billing provider retries, refunds",payments,epic,14,14,17,0,Done,vendor sandbox delays
+ACME-104,Payments gateway PCI audit fixes,payments,epic,10,10,9,0,Done,
+ACME-105,Migrate payments ledger to new database,payments;data,epic,25,50,48,3,Done,auth-team dependency;underestimated migration
+ACME-106,Payments provider failover,payments;platform,epic,18,30,29,1,Done,auth-team dependency
+ACME-107,Billing provider sandbox automation,payments,epic,8,8,8,0,Done,
+ACME-108,Replace payments fraud scoring vendor,payments,epic,20,,,0,Won't Do,scope creep
+ACME-109,Redesign mobile onboarding flow,mobile,epic,15,22,21,1,Done,app store review;design churn
+ACME-110,Ship push notification preferences,mobile,epic,10,14,13,1,Done,app store review
+ACME-111,Rebuild offline sync for mobile,mobile,epic,30,45,44,2,Done,design churn;underestimated migration
+ACME-112,Mobile dark mode,mobile,epic,6,6,6,0,Done,
+ACME-113,Mobile accessibility pass,mobile,epic,12,16,15,1,Done,design churn
+ACME-114,"Mobile checkout redesign (""one tap"")",mobile;payments,epic,20,,,0,Cancelled,design churn
+ACME-115,Consolidate kubernetes clusters,platform,epic,25,45,42,2,Done,underestimated migration;on-call interruptions
+ACME-116,Migrate CI pipeline to new runners,platform,epic,12,20,19,1,Done,on-call interruptions
+ACME-117,Harden observability stack,platform,epic,15,15,16,0,Done,on-call interruptions
+ACME-118,Platform secrets rotation,platform,epic,8,8,7,0,Done,
+ACME-119,Migrate service mesh,platform,epic,30,55,52,2,Done,underestimated migration
+ACME-120,Launch refreshed marketing site,web,epic,10,10,10,0,Done,
+ACME-121,Localize help center,web,epic,12,12,11,0,Done,
+ACME-122,Refresh checkout page,web;payments,epic,8,10,10,1,Done,content delays
+ACME-123,Web performance budget,web,epic,6,6,6,0,Done,
+ACME-124,Build analytics warehouse,data,epic,30,52,50,2,Done,data quality surprises;schema ownership unclear
+ACME-125,Backfill event pipeline,data,epic,14,24,23,1,Done,data quality surprises
+ACME-126,Migrate reporting dashboards,data,epic,18,30,28,2,Done,schema ownership unclear
+ACME-127,Data retention policy enforcement,data,epic,10,10,12,0,Done,schema ownership unclear
+ACME-128,Real-time fraud events,data;payments,epic,25,,,0,Declined,scope creep
+ACME-129,Migrate payments webhooks to v2,payments,epic,15,,,0,In Progress,
+ACME-130,Mobile app store listing refresh,mobile,epic,5,,,0,In Progress,
